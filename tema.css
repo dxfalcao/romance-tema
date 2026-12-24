@@ -526,24 +526,33 @@ footer.section-footer li{font-size:12.5px;line-height:2.1}
 .rom-lj-titulo{font-family:Jost,'DM Sans',sans-serif;font-weight:400;font-size:1.5rem;letter-spacing:.02em;margin:6px 0 0;color:#3A332D}
 .rom-lj-grid{display:grid;gap:16px;max-width:1040px;margin:0 auto;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .rom-lj-1 .rom-lj-grid{max-width:360px}.rom-lj-2 .rom-lj-grid{max-width:700px}
-.rom-lj-card{display:flex;flex-direction:column;background:#fff;text-decoration:none;color:#3A332D;border:1px solid #E8E2D8;transition:transform .25s,box-shadow .25s}
-.rom-lj-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(58,51,45,.08);color:#3A332D}
+.rom-lj-card{display:flex;flex-direction:column;background:#fff;color:#3A332D;border:1px solid #E8E2D8;transition:transform .25s,box-shadow .25s}
+.rom-lj-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(58,51,45,.08)}
+.rom-lj-link{display:flex;flex-direction:column;flex:1 1 auto;text-decoration:none;color:inherit}
+.rom-lj-link:hover{color:inherit}
+.rom-lj-acao{display:block;padding:0 16px 16px}
+.rom-lj-add{display:inline-block;width:100%;border:0;background:#0E4B37;color:#fff;font-family:Jost,'DM Sans',sans-serif;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;padding:11px 12px;cursor:pointer;transition:background .2s}
+.rom-lj-add:hover{background:#0b3b2b}
+.rom-lj-add.rom-lj-add-ok{background:#664D3A}
 .rom-lj-foto{display:block;aspect-ratio:1/1;overflow:hidden;background:#FAF8F4}
 .rom-lj-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .rom-lj-info{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px}
 .rom-lj-nome{font-family:Jost,'DM Sans',sans-serif;font-size:.92rem;line-height:1.35}
 .rom-lj-preco{font-weight:600;color:#0E4B37}
 .rom-lj-cta{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;margin-top:4px}
-@media(max-width:767px){.rom-lj{padding:28px 16px 24px}.rom-lj-grid{grid-template-columns:1fr;max-width:none}.rom-lj-card{flex-direction:row}.rom-lj-foto{flex:0 0 112px}.rom-lj-info{padding:10px 12px}}
+@media(max-width:767px){.rom-lj{padding:28px 16px 24px}.rom-lj-grid{grid-template-columns:1fr;max-width:none}.rom-lj-card{flex-wrap:wrap}.rom-lj-link{flex-direction:row;width:100%}.rom-lj-foto{flex:0 0 112px}.rom-lj-info{padding:10px 12px}.rom-lj-acao{width:100%;padding:0 12px 12px}}
 .rom-lj-cart{margin:8px 0 16px;padding:14px 0 4px;border-top:1px solid #E8E2D8}
 .rom-lj-cart-titulo{font-family:Jost,'DM Sans',sans-serif;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:#664D3A;margin:0 0 10px}
-.rom-lj-cart .rom-lj-card{flex-direction:row;align-items:center;border:0;background:transparent;margin-bottom:10px}
+.rom-lj-cart .rom-lj-card{flex-direction:row;flex-wrap:wrap;align-items:center;border:0;background:transparent;margin-bottom:12px}
+.rom-lj-cart .rom-lj-link{flex-direction:row;align-items:center;width:100%}
+.rom-lj-cart .rom-lj-acao{width:100%;padding:6px 0 0 68px}
+.rom-lj-cart .rom-lj-add{width:auto;padding:7px 12px;font-size:.7rem}
+.rom-lj-cart .rom-lj-cta{display:inline-block;font-size:.7rem}
 .rom-lj-cart .rom-lj-card:hover{transform:none;box-shadow:none}
 .rom-lj-cart .rom-lj-foto{flex:0 0 56px;width:56px;height:56px;border:1px solid #E8E2D8}
 .rom-lj-cart .rom-lj-info{padding:0 0 0 12px;gap:2px}
 .rom-lj-cart .rom-lj-nome{font-size:.84rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rom-lj-cart .rom-lj-preco{font-size:.86rem}
-.rom-lj-cart .rom-lj-cta{display:none}
 .rom-lj-aviso{margin:12px 0 0;padding:12px 0 0}
 .rom-lj-aviso .rom-lj-card{margin-bottom:8px}
 .rom-lj-aviso .rom-lj-foto{flex-basis:48px;width:48px;height:48px}

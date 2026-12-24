@@ -420,15 +420,49 @@
   var a = e.target.closest ? e.target.closest('.rom-lj-card') : null;
   if (!a || !a.getAttribute('data-lj')) return;
   var d = a.getAttribute('data-lj').split('|');
-  ljMedir('clique', d[0], { id: d[1], n: d[2] });
+  var add = e.target.closest('.rom-lj-add');
+  if (add) { e.preventDefault(); e.stopPropagation(); ljAdicionar(add); }
+  ljMedir(add ? 'adicionar' : 'clique', d[0], { id: d[1], n: d[2] });
  }
  function ljCard(c, origem) {
   var foto = c.f.indexOf('//') === 0 ? 'https:' + c.f : c.f;
-  return '<a class="rom-lj-card" href="' + ljEsc(c.u) + '" data-lj="' + ljEsc((origem || 'produto') + '|' + c.id + '|' + c.n) + '">' +
+  var marca = ljEsc((origem || 'produto') + '|' + c.id + '|' + c.n);
+  // c.v = id da unica variante: da' para adicionar direto. Com cor ou tamanho, a pessoa escolhe na pagina do produto.
+  var cta = c.v
+   ? '<button type="button" class="rom-lj-add" data-lj-add="' + ljEsc(c.id + '|' + c.v + '|' + c.n + '|' + (c.p || '') + '|' + foto) + '">adicionar ao carrinho</button>'
+   : '<a class="rom-lj-cta" href="' + ljEsc(c.u) + '">escolher cor ou tamanho</a>';
+  return '<div class="rom-lj-card" data-lj="' + marca + '">' +
+   '<a class="rom-lj-link" href="' + ljEsc(c.u) + '">' +
    '<span class="rom-lj-foto"><img src="' + ljEsc(foto) + '" alt="" loading="lazy" width="480" height="480"></span>' +
    '<span class="rom-lj-info"><span class="rom-lj-nome">' + ljEsc(c.n) + '</span>' +
-   (c.p ? '<span class="rom-lj-preco">' + ljEsc(c.p) + '</span>' : '') +
-   '<span class="rom-lj-cta">ver produto</span></span></a>';
+   (c.p ? '<span class="rom-lj-preco">' + ljEsc(c.p) + '</span>' : '') + '</span></a>' +
+   '<span class="rom-lj-acao">' + cta + '</span></div>';
+ }
+ /* adicionar direto: monta um formulario igual ao da ficha e aciona o botao, para o proprio tema
+    fazer o ajax, atualizar o carrinho e mostrar o aviso "adicionado". */
+ function ljAdicionar(btn) {
+  var d = btn.getAttribute('data-lj-add').split('|');
+  var box = document.getElementById('rom-lj-form');
+  if (!box) {
+   box = document.createElement('div');
+   box.id = 'rom-lj-form';
+   box.className = 'js-product-container';
+   box.style.display = 'none';
+   document.body.appendChild(box);
+  }
+  box.setAttribute('data-add-to-cart-text', 'Adicionado ao carrinho!');
+  box.innerHTML = '<form class="js-product-form" method="post" action="/comprar/">' +
+   '<input type="hidden" name="add_to_cart" value="' + ljEsc(d[0]) + '">' +
+   '<input type="hidden" name="variant_id" value="' + ljEsc(d[1]) + '">' +
+   '<input type="hidden" name="quantity" value="1" class="js-quantity-input">' +
+   '<span class="js-product-name">' + ljEsc(d[2]) + '</span><span class="js-price-display">' + ljEsc(d[3]) + '</span>' +
+   '<img class="js-product-slide-img" alt="" srcset="' + ljEsc(d[4]) + ' 480w" src="' + ljEsc(d[4]) + '">' +
+   '<input type="submit" class="js-addtocart" value="Comprar" data-adding-text="Adicionando..." data-no-stock-text="Não há mais estoque deste produto." data-editable-ajax-cart="false">' +
+   '</form>';
+  btn.classList.add('rom-lj-add-ok');
+  btn.textContent = 'adicionado';
+  setTimeout(function () { btn.classList.remove('rom-lj-add-ok'); btn.textContent = 'adicionar ao carrinho'; }, 4000);
+  box.querySelector('.js-addtocart').click();
  }
  function ljProduto() {
   var sec = document.getElementById('ns-section-complementary_products');
