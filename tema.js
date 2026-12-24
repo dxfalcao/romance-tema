@@ -393,6 +393,104 @@
   sec.classList.add('rom-conjunto', 'rom-conjunto-' + n);
  }
 
+ /* 12 · LEVE JUNTO: produtos complementares escolhidos por regra (mesma linha e tamanho, protetor de
+    colchao/travesseiro, fronha para lencol...), gerados no Pedidos (scripts/complementares) e publicados
+    em leve-junto/<id>.json neste repositorio. Pagina de produto: preenche a secao "para comprar com esse
+    produto" quando o painel nao tem complementares cadastrados. Painel do carrinho: ate 3 sugestoes para
+    os itens que estao nele. Sem arquivo para o produto = nada aparece. */
+ var LJ_BASE = 'https://dxfalcao.github.io/romance-tema/leve-junto/';
+ var ljCache = {}, ljHandles = null;
+ function ljEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+ function ljBuscar(id) {
+  if (!id) return Promise.resolve(null);
+  if (!ljCache[id]) {
+   ljCache[id] = fetch(LJ_BASE + id + '.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  return ljCache[id];
+ }
+ function ljCard(c) {
+  var foto = c.f.indexOf('//') === 0 ? 'https:' + c.f : c.f;
+  return '<a class="rom-lj-card" href="' + ljEsc(c.u) + '">' +
+   '<span class="rom-lj-foto"><img src="' + ljEsc(foto) + '" alt="" loading="lazy" width="480" height="480"></span>' +
+   '<span class="rom-lj-info"><span class="rom-lj-nome">' + ljEsc(c.n) + '</span>' +
+   (c.p ? '<span class="rom-lj-preco">' + ljEsc(c.p) + '</span>' : '') +
+   '<span class="rom-lj-cta">ver produto</span></span></a>';
+ }
+ function ljProduto() {
+  var sec = document.getElementById('ns-section-complementary_products');
+  if (!sec || sec.getAttribute('data-rom-lj')) return;
+  if (sec.querySelector('.js-product-recommendations, .js-item-product')) return; // o painel ja tem complementares nativos
+  var inp = document.querySelector('#product_form input[name="add_to_cart"]');
+  var id = inp ? inp.value : (window.LS && LS.product && LS.product.id);
+  if (!id) return;
+  sec.setAttribute('data-rom-lj', '1');
+  ljBuscar(id).then(function (lista) {
+   if (!lista || !lista.length) return;
+   var div = document.createElement('div');
+   div.className = 'rom-lj rom-lj-' + lista.length;
+   div.innerHTML = '<div class="rom-lj-cabeca"><p class="rom-kicker">leve junto</p>' +
+    '<h2 class="rom-lj-titulo">Combina com este produto</h2></div>' +
+    '<div class="rom-lj-grid">' + lista.map(ljCard).join('') + '</div>';
+   sec.appendChild(div);
+  });
+ }
+ function ljIdsDoCarrinho(lista) {
+  var ids = [];
+  function add(id) { id = Number(id); if (id && ids.indexOf(id) < 0) ids.push(id); }
+  try { (window.LS && LS.cart && LS.cart.items || []).forEach(function (it) { add(it.product_id || (it.product && it.product.id)); }); } catch (e) {}
+  if (ids.length) return Promise.resolve(ids);
+  var handles = [];
+  [].forEach.call(lista.querySelectorAll('a[href*="/produtos/"]'), function (a) {
+   var m = a.getAttribute('href').match(/\/produtos\/([^\/?#]+)/);
+   if (m && handles.indexOf(m[1]) < 0) handles.push(m[1]);
+  });
+  if (!handles.length) return Promise.resolve([]);
+  if (!ljHandles) ljHandles = fetch(LJ_BASE + 'handles.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+  return ljHandles.then(function (mapa) { handles.forEach(function (h) { add(mapa[h]); }); return ids; });
+ }
+ function ljCarrinho() {
+  var modal = document.getElementById('modal-cart');
+  var lista = modal && modal.querySelector('.js-ajax-cart-list');
+  if (!lista) return;
+  ljIdsDoCarrinho(lista).then(function (ids) {
+   var chave = ids.join(',');
+   if (modal.getAttribute('data-rom-lj') === chave) return;
+   modal.setAttribute('data-rom-lj', chave);
+   var caixa = modal.querySelector('.rom-lj-cart');
+   if (!ids.length) { if (caixa) caixa.remove(); return; }
+   Promise.all(ids.slice(0, 6).map(ljBuscar)).then(function (listas) {
+    var vistos = {}, cards = [];
+    ids.forEach(function (i) { vistos[i] = 1; });
+    for (var k = 0; k < 3 && cards.length < 3; k++) {           // rodizio: 1a sugestao de cada item, depois a 2a...
+     listas.forEach(function (l) {
+      var c = l && l[k];
+      if (c && !vistos[c.id] && cards.length < 3) { vistos[c.id] = 1; cards.push(c); }
+     });
+    }
+    if (!cards.length) { if (caixa) caixa.remove(); return; }
+    if (!caixa) {
+     caixa = document.createElement('div');
+     caixa.className = 'rom-lj-cart';
+     lista.parentNode.insertBefore(caixa, lista.nextSibling);
+    }
+    caixa.innerHTML = '<p class="rom-lj-cart-titulo">Leve junto</p>' + cards.map(ljCard).join('');
+   });
+  });
+ }
+ function romLeveJunto() {
+  ljProduto();
+  ljCarrinho();
+  if (romLeveJunto.ok) return;
+  romLeveJunto.ok = true;
+  var t;
+  function depois() { clearTimeout(t); t = setTimeout(ljCarrinho, 350); }
+  ['cart.updated', 'cart.loaded', 'cart.item.added', 'cart.item.removed'].forEach(function (ev) {
+   window.addEventListener(ev, depois); document.addEventListener(ev, depois);
+  });
+  var lista = document.querySelector('#modal-cart .js-ajax-cart-list');
+  if (lista && window.MutationObserver) new MutationObserver(depois).observe(lista, { childList: true, subtree: true });
+ }
+
  /* NOSSAS LOJAS: injeta os cartoes das 2 lojas fisicas antes da assinatura do rodape
     e um JSON-LD (schema.org) dizendo ao Google que o site pertence a operacao com 2 lojas. */
  function romLojas() {
@@ -484,6 +582,7 @@
   try { rodape(); } catch (e) {}
   try { romLojas(); } catch (e) {}
   try { romPix(); } catch (e) {}
+  try { romLeveJunto(); } catch (e) {}
   try { selo(); } catch (e) {}
   try { romLupa(); } catch (e) {}
   try { reveal(); } catch (e) {}
