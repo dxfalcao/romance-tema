@@ -235,12 +235,16 @@
   /* cada opcao precisa de foto PROPRIA (ex.: agua perfumada com todas as fragrancias na mesma foto fica com texto) */
   if (Object.keys(dono).length !== botoes.length) return;
   var gerais = [], porCor = {}, corAtual = null;
+  var video = [];
   slides.forEach(function (s, k) {
    var id = s.getAttribute('data-image');
-   if (dono[id]) corAtual = dono[id];
    var item = { s: s, t: thumbs[k] || null };
+   /* o slide do video nao e' foto de cor nenhuma: fica sempre no fim da galeria */
+   if (s.classList.contains('js-product-video-slide') || !id) { video.push(item); return; }
+   if (dono[id]) corAtual = dono[id];
    if (corAtual) (porCor[corAtual] = porCor[corAtual] || []).push(item); else gerais.push(item);
   });
+  gerais = gerais.concat(video);
   box.setAttribute('data-rom-galeria', '1');
   box.classList.add('rom-galeria-cor');
 
