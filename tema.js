@@ -408,9 +408,23 @@
   }
   return ljCache[id];
  }
- function ljCard(c) {
+ function ljMedir(acao, origem, c) {   // GA4: evento leve_junto (acao: ver | clique) + select_item/view_item_list
+  try {
+   var g = window.gtag || function () { (window.dataLayer = window.dataLayer || []).push(arguments); };
+   var itens = (c.length ? c : [c]).map(function (x) { return { item_id: String(x.id), item_name: x.n, item_list_name: 'Leve junto · ' + origem }; });
+   g('event', 'leve_junto', { acao: acao, origem: origem, item_id: itens[0].item_id, item_name: itens[0].item_name, itens: itens.length });
+   g('event', acao === 'clique' ? 'select_item' : 'view_item_list', { item_list_id: 'leve_junto_' + origem, item_list_name: 'Leve junto · ' + origem, items: itens });
+  } catch (e) {}
+ }
+ function ljClique(e) {
+  var a = e.target.closest ? e.target.closest('.rom-lj-card') : null;
+  if (!a || !a.getAttribute('data-lj')) return;
+  var d = a.getAttribute('data-lj').split('|');
+  ljMedir('clique', d[0], { id: d[1], n: d[2] });
+ }
+ function ljCard(c, origem) {
   var foto = c.f.indexOf('//') === 0 ? 'https:' + c.f : c.f;
-  return '<a class="rom-lj-card" href="' + ljEsc(c.u) + '">' +
+  return '<a class="rom-lj-card" href="' + ljEsc(c.u) + '" data-lj="' + ljEsc((origem || 'produto') + '|' + c.id + '|' + c.n) + '">' +
    '<span class="rom-lj-foto"><img src="' + ljEsc(foto) + '" alt="" loading="lazy" width="480" height="480"></span>' +
    '<span class="rom-lj-info"><span class="rom-lj-nome">' + ljEsc(c.n) + '</span>' +
    (c.p ? '<span class="rom-lj-preco">' + ljEsc(c.p) + '</span>' : '') +
@@ -430,8 +444,9 @@
    div.className = 'rom-lj rom-lj-' + lista.length;
    div.innerHTML = '<div class="rom-lj-cabeca"><p class="rom-kicker">leve junto</p>' +
     '<h2 class="rom-lj-titulo">Combina com este produto</h2></div>' +
-    '<div class="rom-lj-grid">' + lista.map(ljCard).join('') + '</div>';
+    '<div class="rom-lj-grid">' + lista.map(function (c) { return ljCard(c, 'produto'); }).join('') + '</div>';
    sec.appendChild(div);
+   ljMedir('ver', 'produto', lista);
   });
  }
  function ljIdsDoCarrinho(lista) {
@@ -473,13 +488,38 @@
      caixa.className = 'rom-lj-cart';
      lista.parentNode.insertBefore(caixa, lista.nextSibling);
     }
-    caixa.innerHTML = '<p class="rom-lj-cart-titulo">Leve junto</p>' + cards.map(ljCard).join('');
+    caixa.innerHTML = '<p class="rom-lj-cart-titulo">Leve junto</p>' + cards.map(function (c) { return ljCard(c, 'carrinho'); }).join('');
+    ljMedir('ver', 'carrinho', cards);
    });
+  });
+ }
+ var ljUltimo = null;                 // ultimo produto enviado ao carrinho (formulario da ficha ou da compra rapida)
+ function ljAviso() {
+  var cx = document.querySelector('.js-notification-cart');
+  var not = cx && cx.querySelector('.notification');
+  if (!not) return;
+  var visivel = cx.style.display !== 'none' && !cx.classList.contains('notification-hidden');
+  var caixa = not.querySelector('.rom-lj-aviso');
+  if (!visivel) { if (caixa) caixa.remove(); cx.removeAttribute('data-rom-lj'); return; }
+  if (!ljUltimo || cx.getAttribute('data-rom-lj') === String(ljUltimo)) return;
+  cx.setAttribute('data-rom-lj', String(ljUltimo));
+  var id = ljUltimo;
+  ljBuscar(id).then(function (lista) {
+   if (!lista || !lista.length || cx.getAttribute('data-rom-lj') !== String(id)) return;
+   var noCarrinho = {};
+   try { (LS.cart.items || []).forEach(function (it) { noCarrinho[it.product_id || (it.product && it.product.id)] = 1; }); } catch (e) {}
+   var cards = lista.filter(function (c) { return !noCarrinho[c.id]; }).slice(0, 2);
+   if (!cards.length) return;
+   caixa = not.querySelector('.rom-lj-aviso');
+   if (!caixa) { caixa = document.createElement('div'); caixa.className = 'rom-lj-cart rom-lj-aviso'; not.appendChild(caixa); }
+   caixa.innerHTML = '<p class="rom-lj-cart-titulo">Leve junto</p>' + cards.map(function (c) { return ljCard(c, 'aviso'); }).join('');
+   ljMedir('ver', 'aviso', cards);
   });
  }
  function romLeveJunto() {
   ljProduto();
   ljCarrinho();
+  ljAviso();
   if (romLeveJunto.ok) return;
   romLeveJunto.ok = true;
   var t;
@@ -489,6 +529,15 @@
   });
   var lista = document.querySelector('#modal-cart .js-ajax-cart-list');
   if (lista && window.MutationObserver) new MutationObserver(depois).observe(lista, { childList: true, subtree: true });
+  function ljLembrar(e) {               // o tema adiciona por ajax; o formulario (ficha ou compra rapida) diz qual produto foi
+   var f = e.target && e.target.closest ? e.target.closest('.js-product-form') : null;
+   var inp = f && f.querySelector('input[name="add_to_cart"]');
+   if (inp && inp.value) ljUltimo = Number(inp.value);
+  }
+  document.addEventListener('submit', ljLembrar, true);
+  document.addEventListener('click', function (e) { ljLembrar(e); ljClique(e); }, true);
+  var cx = document.querySelector('.js-notification-cart');
+  if (cx && window.MutationObserver) new MutationObserver(ljAviso).observe(cx, { attributes: true, attributeFilter: ['class', 'style'] });
  }
 
  /* NOSSAS LOJAS: injeta os cartoes das 2 lojas fisicas antes da assinatura do rodape

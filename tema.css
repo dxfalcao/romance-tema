@@ -544,3 +544,6 @@ footer.section-footer li{font-size:12.5px;line-height:2.1}
 .rom-lj-cart .rom-lj-nome{font-size:.84rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rom-lj-cart .rom-lj-preco{font-size:.86rem}
 .rom-lj-cart .rom-lj-cta{display:none}
+.rom-lj-aviso{margin:12px 0 0;padding:12px 0 0}
+.rom-lj-aviso .rom-lj-card{margin-bottom:8px}
+.rom-lj-aviso .rom-lj-foto{flex-basis:48px;width:48px;height:48px}
